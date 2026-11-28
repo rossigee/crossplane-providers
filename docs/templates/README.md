@@ -6,7 +6,7 @@ Part of the [standards](../content/standards/_index.md); platform floor (Crosspl
 
 The release-preparation branches use:
 - Go 1.27.4
-- golangci-lint 2.14.0 with the build submodule lint config (no local .golangci.yml)
+- golangci-lint 2.15.0 with the build submodule lint config (no local .golangci.yml)
 - pre-commit v6.0.0 + hadolint v2.12.0 (excludes `tools/` and `*_test.go` where appropriate)
 - Full security scanning (govulncheck + gosec SARIF upload) in CI + security.yml
 - Consistent rossigee/build makelib for `make lint` etc. (`rossigee-lint-fixes @ e5bf20a`, runtime v2.5.0)
@@ -29,7 +29,7 @@ The release-preparation branches use:
 ### Provider Update Status
 
 Release preparation for all 20 providers is aligned as of 2026-09-24:
-- No local .golangci.yml in any provider; lint via build submodule (golangci-lint 2.14.0)
+- No local .golangci.yml in any provider; lint via build submodule (golangci-lint 2.15.0)
 - ci.yml follows standardized template (with security-scan job) — `GO_VERSION: '1.27.4'`
 - GO 1.27.4 everywhere in workflows + Makefiles + go.mod (verified via `scripts/audit_standards.sh`)
 - pre-commit v6.0.0 + hadolint v2.12.0 with `tools/` and `*_test.go` excludes standardized

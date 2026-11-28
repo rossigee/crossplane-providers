@@ -49,7 +49,7 @@ git push origin vX.Y.Z
 
 Shared tooling: [rossigee/build](https://github.com/rossigee/build) submodule
 (`rossigee-lint-fixes` branch). It is a small fork of `crossplane/build`:
-adds `govulncheck` to `reviewable`, bumps `golangci-lint` to `2.14.0` with
+adds `govulncheck` to `reviewable`, bumps `golangci-lint` to `2.15.0` with
 vendor-before-generate, and pins CLI `v2.5.0` from the working
 `cli.crossplane.io` URL. Upstream lacks all three. CI templates live in
 [docs/templates/](./docs/templates/).
