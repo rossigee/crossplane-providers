@@ -13,7 +13,7 @@ Minimum supported platform for all providers in this repository.
 | crossplane-runtime/v2 | latest published `v2.5.x-dev*` tag via `github.com/rossigee/crossplane-runtime` fork (`replace` directive), currently `v2.5.0-dev-5` | dev tags carry incremental fixes for testing; see runtime pinning policy below |
 | crossplane CLI | `v2.5.0` from `cli.crossplane.io` | matches `rossigee/build` `makelib/k8s_tools.mk` |
 | Go | `1.27.4` | `go.mod`, `Makefile GO_REQUIRED_VERSION`, `ci.yml GO_VERSION` |
-| golangci-lint | `2.14.0` | `Makefile GOLANGCILINT_VERSION`; build submodule lint config, no local `.golangci.yml` |
+| golangci-lint | `2.15.0` | `Makefile GOLANGCILINT_VERSION`; build submodule lint config, no local `.golangci.yml` |
 | Build submodule | `https://github.com/rossigee/build` @ `rossigee-lint-fixes` | audited by `scripts/audit_standards.sh` |
 | pre-commit / hadolint | `v6.0.0` / `v2.12.0` | CI templates |
 
