@@ -10,7 +10,7 @@
 #   - Go version:            1.27.4
 #   - golangci-lint version: 2.14.0
 #   - build submodule:       github.com/rossigee/build @ rossigee-lint-fixes @ e5bf20a
-#   - runtime:               crossplane-runtime/v2 v2.5.1 (rossigee fork)
+#   - runtime:               crossplane-runtime/v2 v2.5.x-dev* (rossigee fork)
 #   - crossplane CLI:        v2.5.0 from cli.crossplane.io
 #   - crossplane core floor: >= v2.5 (see docs/content/standards/platform.md)
 #   - pre-commit:            v6.0.0, hadolint v2.12.0
@@ -30,7 +30,8 @@ STD_GO_VERSION="1.27.4"
 STD_LINT_VERSION="2.14.0"
 STD_BUILD_BRANCH="rossigee-lint-fixes"
 STD_BUILD_URL="https://github.com/rossigee/build"
-STD_RUNTIME_VERSION="v2.5.1"
+STD_RUNTIME_LABEL="v2.5.x-dev*"
+STD_RUNTIME_PATTERN='^v2\.5\.[0-9]+-dev(-[0-9]+)?$'
 STD_RUNTIME_FORK="github.com/rossigee/crossplane-runtime/v2"
 STD_CLI_VERSION="v2.5.0"
 
@@ -72,7 +73,7 @@ audit_provider() {
     local go_version makefile_go makefile_lint build_url build_branch build_commit
     local wf_ci wf_release wf_security wf_automerge wf_dependabot ci_go_version
     local pkg_ok dockerfile entrypoint_ok oci_labels readme_sections
-    local runtime_version runtime_fork cli_version
+    local runtime_version runtime_fork runtime_replace_version cli_version
 
     go_version=$(field "$dir/go.mod" '^go [0-9.]+' | awk '{print $2}')
     [ -z "$go_version" ] && go_version="-"
@@ -121,6 +122,9 @@ audit_provider() {
     runtime_fork=$(grep -E 'replace\s+github.com/crossplane/crossplane-runtime/v2\s+=>' "$dir/go.mod" 2>/dev/null | grep -oE 'github.com/[a-zA-Z0-9_.-]+/crossplane-runtime/v2' | tail -1)
     [ -z "$runtime_fork" ] && runtime_fork="-"
 
+    runtime_replace_version=$(grep -E 'replace\s+github.com/crossplane/crossplane-runtime/v2\s+=>' "$dir/go.mod" 2>/dev/null | grep -oE 'v2\.5\.[0-9]+-dev(-[0-9]+)?' | tail -1)
+    [ -z "$runtime_replace_version" ] && runtime_replace_version="-"
+
     cli_version=$(grep -oE 'CROSSPLANE_CLI_VERSION\s*\?*=\s*v[0-9.]+' "$dir/build/makelib/k8s_tools.mk" 2>/dev/null | grep -oE 'v[0-9.]+$' | head -1)
     [ -z "$cli_version" ] && cli_version="-"
 
@@ -159,10 +163,10 @@ audit_provider() {
         readme_sections="no-readme"
     fi
 
-    echo "$name|$go_version|$makefile_go|$makefile_lint|$build_url|$build_branch|$build_commit|$wf_ci|$wf_release|$wf_security|$wf_automerge|$wf_dependabot|$ci_go_version|$pkg_ok|$entrypoint_ok|$oci_labels|$readme_sections|$runtime_version|$runtime_fork|$cli_version"
+    echo "$name|$go_version|$makefile_go|$makefile_lint|$build_url|$build_branch|$build_commit|$wf_ci|$wf_release|$wf_security|$wf_automerge|$wf_dependabot|$ci_go_version|$pkg_ok|$entrypoint_ok|$oci_labels|$readme_sections|$runtime_version|$runtime_fork|$runtime_replace_version|$cli_version"
 }
 
-HEADER="provider|go.mod|makefile_go|makefile_lint|build_url|build_branch|build_commit|ci.yml|release.yml|security.yml|auto-merge.yml|dependabot.yml|ci_go_version|package_file|dockerfile_entrypoint|oci_labels(/7)|readme_sections(/6)|runtime_version|runtime_fork|cli_version"
+HEADER="provider|go.mod|makefile_go|makefile_lint|build_url|build_branch|build_commit|ci.yml|release.yml|security.yml|auto-merge.yml|dependabot.yml|ci_go_version|package_file|dockerfile_entrypoint|oci_labels(/7)|readme_sections(/6)|runtime_version|runtime_fork|runtime_replace_version|cli_version"
 
 ROWS=()
 for provider in $PROVIDERS; do
@@ -186,11 +190,11 @@ case "$FORMAT" in
         done
         ;;
     text|*)
-        echo "Standards Audit — canonical: Go $STD_GO_VERSION, golangci-lint $STD_LINT_VERSION, build@$STD_BUILD_BRANCH, runtime $STD_RUNTIME_VERSION ($STD_RUNTIME_FORK), CLI $STD_CLI_VERSION, core >= v2.5 (docs/content/standards/platform.md)"
+        echo "Standards Audit — canonical: Go $STD_GO_VERSION, golangci-lint $STD_LINT_VERSION, build@$STD_BUILD_BRANCH, runtime $STD_RUNTIME_LABEL ($STD_RUNTIME_FORK), CLI $STD_CLI_VERSION, core >= v2.5 (docs/content/standards/platform.md)"
         echo "======================================================================"
         FAIL_COUNT=0
         for row in "${ROWS[@]}"; do
-            IFS='|' read -r name go_v mk_go mk_lint b_url b_branch b_commit ci rel sec am dep ci_go pkg ep oci readme rt_v rt_fork cli_v <<< "$row"
+            IFS='|' read -r name go_v mk_go mk_lint b_url b_branch b_commit ci rel sec am dep ci_go pkg ep oci readme rt_v rt_fork rt_replace_v cli_v <<< "$row"
             echo "-- $name --"
             if [ "$go_v" != "$STD_GO_VERSION" ]; then echo "  [DRIFT] go.mod version=$go_v (want $STD_GO_VERSION)"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
             if [ "$mk_go" != "${STD_GO_VERSION%.*}" ] && [ "$mk_go" != "$STD_GO_VERSION" ]; then echo "  [DRIFT] Makefile GO_REQUIRED_VERSION=$mk_go"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
@@ -206,8 +210,9 @@ case "$FORMAT" in
             if [ "$ep" != "yes" ]; then echo "  [FAIL] dockerfile entrypoint: $ep"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
             if [ "$oci" != "7" ]; then echo "  [PARTIAL] oci labels: $oci/7"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
             if [ "$readme" != "6" ]; then echo "  [PARTIAL] readme sections: $readme/6"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
-            if [ "$rt_v" != "$STD_RUNTIME_VERSION" ]; then echo "  [DRIFT] runtime version=$rt_v (want $STD_RUNTIME_VERSION)"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
+            if ! [[ "$rt_v" =~ $STD_RUNTIME_PATTERN ]]; then echo "  [DRIFT] runtime version=$rt_v (want $STD_RUNTIME_LABEL)"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
             if [ "$rt_fork" != "$STD_RUNTIME_FORK" ]; then echo "  [DRIFT] runtime fork=$rt_fork (want $STD_RUNTIME_FORK)"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
+            if ! [[ "$rt_replace_v" =~ $STD_RUNTIME_PATTERN ]]; then echo "  [DRIFT] runtime replace version=$rt_replace_v (want $STD_RUNTIME_LABEL)"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
             if [ "$cli_v" != "$STD_CLI_VERSION" ]; then echo "  [DRIFT] crossplane CLI=$cli_v (want $STD_CLI_VERSION)"; FAIL_COUNT=$((FAIL_COUNT+1)); fi
         done
         if [ "$FAIL_COUNT" -gt 0 ]; then

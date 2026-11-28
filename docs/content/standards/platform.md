@@ -10,7 +10,7 @@ Minimum supported platform for all providers in this repository.
 | Component | Standard | Source |
 |-----------|----------|--------|
 | Crossplane core | `>= v2.5` | namespaced (`.m.`) APIs, `DeploymentRuntimeConfig` |
-| crossplane-runtime/v2 | `v2.5.1` via `github.com/rossigee/crossplane-runtime` fork (`replace` directive) | fork carries events fix below; `v2.5.1` adds ExternalLister |
+| crossplane-runtime/v2 | latest published `v2.5.x-dev*` tag via `github.com/rossigee/crossplane-runtime` fork (`replace` directive), currently `v2.5.0-dev-5` | dev tags carry incremental fixes for testing; see runtime pinning policy below |
 | crossplane CLI | `v2.5.0` from `cli.crossplane.io` | matches `rossigee/build` `makelib/k8s_tools.mk` |
 | Go | `1.27.4` | `go.mod`, `Makefile GO_REQUIRED_VERSION`, `ci.yml GO_VERSION` |
 | golangci-lint | `2.14.0` | `Makefile GOLANGCILINT_VERSION`; build submodule lint config, no local `.golangci.yml` |
@@ -19,13 +19,27 @@ Minimum supported platform for all providers in this repository.
 
 ## Why v2.5 (not older)
 
-All 21 providers build on `crossplane-runtime/v2 v2.5.1` via the
-`rossigee/crossplane-runtime` fork because upstream has not yet merged the
-migration from the deprecated `record.EventRecorder` (core `v1/Event`) to
-`events.EventRecorder` (`events.k8s.io/v1`), required for newer
-controller-runtime / client-go compatibility. Running these providers against
-Crossplane cores `< v2.5` is unsupported. Legacy cluster-scoped (v1) APIs keep
-working where present, but namespaced `.m.` APIs assume v2.5 behavior.
+All 21 providers build on a `v2.5.x-dev*` tag of `crossplane-runtime/v2`
+(currently `v2.5.0-dev-5`) via the `rossigee/crossplane-runtime` fork because
+upstream has not yet merged the migration from the deprecated
+`record.EventRecorder` (core `v1/Event`) to `events.EventRecorder`
+(`events.k8s.io/v1`), required for newer controller-runtime / client-go
+compatibility. Running these providers against Crossplane cores `< v2.5` is
+unsupported. Legacy cluster-scoped (v1) APIs keep working where present, but
+namespaced `.m.` APIs assume v2.5 behavior.
+
+## Runtime pinning policy
+
+The fork publishes incremental `v2.5.x-dev*` tags for fixes that are still
+under test. Providers use the latest dev tag that has passed `make lint` and
+`make test` across the fleet, in both the `require` and `replace` lines of
+`go.mod`. Bump both lines together; do not leave them on different versions.
+
+Do not switch to a plain `v2.5.1` release pin. Upstream has not published
+`v2.5.1`, and the fork's `v2.5.1` artifact changes `ExternalLister` APIs in a
+way that breaks `provider-minio` (`ExternalListScope`, `ExternalListItem`,
+`ExternalListResult.Items` are undefined). The dev series is the supported
+testing channel until the upstream fix in `#1052` is merged.
 
 Related upstream work:
 
