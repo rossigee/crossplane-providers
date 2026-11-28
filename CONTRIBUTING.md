@@ -14,8 +14,9 @@ per-provider repositories (each `provider-*` dir is a git submodule).
 
 1. Native Crossplane implementations only — no `upjet`, `terraform-plugin-sdk` /
    `framework`, `terraform-provider-*` (see `AGENTS.md` mandate).
-2. Platform floor: Crossplane core `>= v2.5`, runtime `v2.5.1` via
-   `rossigee/crossplane-runtime` fork — see `docs/content/standards/platform.md`.
+2. Platform floor: Crossplane core `>= v2.5`, runtime latest `v2.5.x-dev*`
+   tag via `rossigee/crossplane-runtime` fork (currently `v2.5.0-dev-5`) — see
+   `docs/content/standards/platform.md`.
 3. Build: `rossigee/build` submodule (`rossigee-lint-fixes`), no local
    `.golangci.yml`. Verify `make lint reviewable test build`.
 4. Package: `package/crossplane.yaml` (`kind: Provider`), Dockerfile
