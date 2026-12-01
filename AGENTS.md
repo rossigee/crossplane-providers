@@ -44,11 +44,12 @@ make build           # binary + local image
 make xpkg.build      # Crossplane package with embedded runtime
 ```
 
-Release only after the release-preparation PR is merged and `master` is green:
+Release only after the release-preparation PR is merged and `master` is green.
+The release-preparation PR must set `VERSION` to the version being released;
+`release.yml` fails if `VERSION` does not match the tag, so never tag manually:
 
 ```bash
-git tag -a vX.Y.Z -m "Release vX.Y.Z" HEAD
-git push origin vX.Y.Z
+scripts/release.sh vX.Y.Z
 ```
 
 Prerequisites and version floor:
