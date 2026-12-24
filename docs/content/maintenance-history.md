@@ -9,6 +9,15 @@ Archived incident/fix narratives moved out of `AGENTS.md` during the
 pre-announcement slim-down (2026-09-10). Ground truth for current compliance is
 `scripts/audit_standards.sh` + `docs/content/_index.md`, not this file.
 
+## Go 1.27.5 fleet bump (2026-12-25)
+
+Platform floor raised from Go `1.27.4` to `1.27.5` in
+`docs/content/standards/platform.md`, CI/release/security templates, and
+`scripts/audit_standards.sh`. Clears govulncheck stdlib findings present on
+1.27.4. Each provider gets a patch release that pins `go.mod`,
+`GO_REQUIRED_VERSION`, and workflow `GO_VERSION` to 1.27.5 together with
+dependency refreshes and coverage improvements where gaps are found.
+
 ## Build system standardization (2025-08-04)
 
 All providers moved from `github.com/crossplane/build` to
