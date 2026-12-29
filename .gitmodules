@@ -85,3 +85,6 @@
 [submodule "provider-localai"]
 	path = provider-localai
 	url = https://github.com/rossigee/provider-localai.git
+[submodule "provider-traccar"]
+	path = provider-traccar
+	url = https://github.com/rossigee/provider-traccar.git
