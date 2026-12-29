@@ -142,46 +142,40 @@ make xpkg.build               # Build Crossplane package
 - Three ecosystems: `gomod`, `github-actions`, `docker`
 - Grouped updates to reduce PR noise (minor/patch)
 - Standardized schedule: Friday 10:00 UTC across all providers
-- Works with `auto-merge.yml` for severity-based auto-merge
+- Works with `auto-merge.yml`, which relies on the groups taking version updates only
+- Uses Dependabot's default labels, which it creates itself
+- One invalid value makes Dependabot reject the whole file. It reports this as a
+  `.github/dependabot.yml` check on the commit, so look for that check on the PR
 
-**Auto-Merge Policy** (governed by `auto-merge.yml`):
-
-| Label | Action |
-|-------|--------|
-| `dependencies/go/minor` | Auto-merge |
-| `dependencies/go/patch` | Auto-merge |
-| `dependencies/github-actions/minor` | Auto-merge |
-| `dependencies/github-actions/patch` | Auto-merge |
-| `dependencies/docker/minor` | Auto-merge |
-| `dependencies/docker/patch` | Auto-merge |
-| `dependencies/security` | Block (human review) |
-| `dependencies/go/major` | Block (human review) |
-| *(unlabeled)* | Block (human review) |
-
-CI's `govulncheck` + `gosec` must pass before auto-merge proceeds.
-
-### 5. `auto-merge.yml` - Severity-Based Auto-Merge
+### 5. `auto-merge.yml` - Dependabot Auto-Merge
 **Purpose**: Automatically merge low-risk Dependabot PRs after CI passes
 
 ```yaml
-# Triggers: pull_request_target (opened, synchronize, labeled)
-# Actor: Only runs for dependabot[bot]
-# Requires: All CI checks pass (lint, check-diff, unit-tests, security-scan)
+# Triggers: pull_request (opened, synchronize, reopened, ready_for_review)
+# Author: Only runs for dependabot[bot]
+# Requires: CI jobs lint, check-diff, unit-tests and security-scan pass
 ```
 
-**Key Features**:
-- Only triggers for Dependabot PRs (`github.actor == 'dependabot[bot]'`)
-- Waits for CI checks to complete (with retry)
-- Squash-merges eligible PRs, deletes branch
-- Blocks security, major, and unclassified updates
-- No additional labels required — works with Dependabot's native labels
+`pull_request_target` does not work here: GitHub blocks it on public repositories
+by default.
 
-**Merge Conditions**:
-1. PR is from Dependabot
-2. Update is minor or patch (Go, GitHub Actions, or Docker)
-3. Update is NOT a security fix
-4. All required CI checks pass
-5. PR is mergeable (no conflicts)
+**Auto-Merge Policy** (from `dependabot/fetch-metadata`, not labels):
+
+| Update | Action |
+|--------|--------|
+| Go minor/patch, in the `go-dependencies` group | Auto-merge |
+| Docker minor/patch | Auto-merge |
+| Go outside a group (security or major) | Human review |
+| Any major update | Human review |
+| GitHub Actions | Human review (`GITHUB_TOKEN` cannot merge workflow file changes) |
+| PR with commits added by somebody else | Human review |
+| Anything unclassified | Human review |
+
+**Key Features**:
+- Waits for the CI run on the PR's head commit, then requires each of the four jobs to have passed
+- Squash-merges exactly that commit and deletes the branch
+- Needs no branch protection, repository auto-merge setting or labels
+- Merges made with `GITHUB_TOKEN` do not start CI on `master`; run it manually before a release
 
 ## Implementation Guide
 
@@ -306,7 +300,7 @@ For each provider:
 - [ ] **Apply QA assistance templates** (dependabot.yml, auto-merge.yml)
 - [ ] **Remove scheduled workflows** (any with `cron:` triggers)
 - [ ] **Remove unnecessary workflows** (backport, commands, renovate, cruft, docs)
-- [ ] **Configure branch protection** (require CI checks, allow Dependabot auto-merge)
+- [ ] **Check the `.github/dependabot.yml` check on the PR** (Dependabot accepts the file)
 - [ ] **Test CI workflow** (push to master - should validate only)
 - [ ] **Test release workflow** (create version tag - should publish)
 - [ ] **Verify registry tags** (version and latest should be identical)
@@ -321,7 +315,7 @@ For each provider:
 - ⚡ **Modern tooling**: Go 1.27.1, ubuntu-24.04, latest actions (golangci-lint 2.13.2, pre-commit v6.0.0, hadolint v2.12.0)
 - 🏷️ **Clean registry**: No more tag conflicts between workflows
 - 🤖 **Automated dependency updates**: Dependabot creates PRs weekly on Fridays
-- 🔀 **Auto-merge for safe updates**: Minor/patch Go, Actions, Docker updates merge automatically after CI passes
+- 🔀 **Auto-merge for safe updates**: Minor/patch Go and Docker updates merge automatically after CI passes
 - ⛔ **Security gates intact**: Security and major updates always require human review
 
 **Success Metrics**:
