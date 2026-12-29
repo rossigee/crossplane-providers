@@ -167,12 +167,13 @@ by default.
 | Docker minor/patch | Auto-merge |
 | Go outside a group (security or major) | Human review |
 | Any major update | Human review |
+| Go prerelease or untagged commit | Human review |
 | GitHub Actions | Human review (`GITHUB_TOKEN` cannot merge workflow file changes) |
 | PR with commits added by somebody else | Human review |
 | Anything unclassified | Human review |
 
 **Key Features**:
-- Waits for the CI run on the PR's head commit, then requires each of the four jobs to have passed
+- Waits up to six hours for the CI run on the PR's head commit, then requires each of the four jobs to have passed
 - Squash-merges exactly that commit and deletes the branch
 - Needs no branch protection, repository auto-merge setting or labels
 - Merges made with `GITHUB_TOKEN` do not start CI on `master`; run it manually before a release
